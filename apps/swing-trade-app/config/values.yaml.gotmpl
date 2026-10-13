@@ -16,9 +16,8 @@ configMaps:
       Mcp__PublicUrl: "https://swingtrade-mcp.{{ .Values.environment_hostname }}/mcp"
       Mcp__AllowedHosts__0: "swingtrade-mcp.{{ .Values.environment_hostname }}"
       Mcp__EnableAddNote: "false"
-      # Real providers in order: Alpaca primary, Tiingo fallback (DECISIONS #36). Never "fake" outside local development.
+      # Real providers in order. Alpaca only for now (DECISIONS #36 keeps Tiingo as an optional fallback: see api-es.yaml for how to enable it). Never "fake" outside local development.
       MarketData__Providers__0: "alpaca"
-      MarketData__Providers__1: "tiingo"
       {{ if ne .Environment.Name "production" }}
       Telemetry__ActivitySourceName: "SwingTrade.Api.{{ title .Values.env_name }}.Activity"
       Telemetry__MeterName: "SwingTrade.Api.{{ title .Values.env_name }}.Meter"
