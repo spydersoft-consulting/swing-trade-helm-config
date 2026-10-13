@@ -19,7 +19,7 @@ spec:
         Redis__ConnectionString: {{ `"{{ .redis_host }}:6379,password={{ .redis_password }},abortConnect=false"` }}
 
   data:
-  # The Duende client for the BFF (docs/IDENTITY_SETUP.md step 3). TODO(owner): create the client and store its id and secret here.
+  # The Duende client for the BFF (docs/IDENTITY_SETUP.md step 3). TODO(owner): create the client in the identity admin UI and store its id and secret here.
   - secretKey: authority
     remoteRef:
       key: secrets-k8/swing-trade/{{ .Values.env_name }}/auth
@@ -32,7 +32,7 @@ spec:
     remoteRef:
       key: secrets-k8/swing-trade/{{ .Values.env_name }}/auth
       property: client_secret
-  # The shared Redis instance (same Vault entries PitStop uses). TODO(owner): confirm swing-trade may use it, or point at a dedicated instance.
+  # The shared Redis instance (same Vault entries PitStop uses; DECISIONS #117). Sessions are keyed by the cookie name swingtrade.session.
   - secretKey: redis_host
     remoteRef:
       key: secrets-k8/redis/{{ .Values.redis.environment }}

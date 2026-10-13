@@ -14,7 +14,7 @@ Deployment configuration for the Swing Trade app (`spydersoft-consulting/swing-t
 | `.devops/` | Deploy pipeline: renders manifests and commits them to the Argo CD repos |
 | `scripts/` | `process-cicd.ps1` and `edit-value.py` (tag bump used by the app's pipeline) |
 
-Namespaces: `swing-trade-test`, `swing-trade-production`. Host: `swingtrade.<environment_hostname>` (`mattgerega.net` for test, `mattgerega.com` for production), on a private route for the UI and a public route for `/mcp` only.
+Namespaces: `swing-trade-test`, `swing-trade-production`. Hosts per environment (`mattgerega.net` for test, `mattgerega.com` for production): UI `swingtrade.<environment_hostname>` (UI and BFF only, no MCP path) and MCP `swingtrade-mcp.<environment_hostname>` (only `/mcp` and `/.well-known/oauth-protected-resource`), both on the existing `main` Gateway in `envoy-gateway-system` as PitStop. `Mcp__PublicUrl` is `https://swingtrade-mcp.<environment_hostname>/mcp` and `Mcp__AllowedHosts__0` the MCP host. Identity authority is `https://auth.<environment_hostname>`. Sessions use the shared PitStop Redis with cookie `swingtrade.session`. Four DNS records are needed (two UI, two MCP); the `.net` MCP host is only reachable from the internet if `.net` is publicly published, which is unconfirmed.
 
 ## Secrets (Vault, never committed)
 
@@ -39,9 +39,10 @@ helmfile -e test --selector name=swing-trade-app template
 
 To keep your own Helm repository list untouched, set `HELM_CONFIG_HOME`, `HELM_CACHE_HOME` and `HELM_DATA_HOME` to a scratch directory first.
 
-## Owner TODOs (search for `TODO(owner)`)
+## Still open for the owner (search for `TODO(owner)`)
 
-- `apps/swing-trade-app/config/values.yaml.gotmpl`: the public gateway (name, namespace) for the `/mcp` route in each environment; the optional `160.79.104.0/21` allowlist.
-- Vault entries above, in particular the Duende client for the BFF (`auth`), the Alpaca and Tiingo credentials, and `mcp/owner_subject`.
+- `apps/swing-trade-app/config/values.yaml.gotmpl`: nothing open. The optional MCP source allowlist stays off until the connector works; then enable it with `160.79.104.0/21` plus your own `/32`.
+- Vault entries above, in particular the BFF client (`auth`; created in the identity admin UI), the Alpaca and Tiingo credentials, and `mcp/owner_subject`.
 - `.devops/deploy.yml`: the `apps/swing-trade` directories and Argo CD applications in `ops-nonprod-cluster` and `ops-prod-cluster`, and registering `pipeline-deploy.yml` in Azure DevOps.
+- DNS records and gateway TLS for the four hostnames (`swingtrade` and `swingtrade-mcp`, on `.net` and `.com`).
 - `environments/*/images.yaml` hold `0.0.0` until the app's first CI run publishes images and the chart and bumps them.

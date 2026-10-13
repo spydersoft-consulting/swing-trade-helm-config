@@ -10,9 +10,11 @@ configMaps:
   api:
     enabled: true
     data:
-      # The public MCP URL (DECISIONS #68, #75): absolute https, ends in /mcp, same host as the UI. Mcp__OwnerSubject is a
+      # The public MCP URL (DECISIONS #115, #75): absolute https, ends in /mcp, on the DEDICATED MCP host (not the UI host); the
+      # metadata `resource` is this value verbatim, and the Host allowlist must include its host. Mcp__OwnerSubject is a
       # secret (api-secrets), never committed. The API refuses to start without both.
-      Mcp__PublicUrl: "https://swingtrade.{{ .Values.environment_hostname }}/mcp"
+      Mcp__PublicUrl: "https://swingtrade-mcp.{{ .Values.environment_hostname }}/mcp"
+      Mcp__AllowedHosts__0: "swingtrade-mcp.{{ .Values.environment_hostname }}"
       Mcp__EnableAddNote: "false"
       # Real providers in order: Alpaca primary, Tiingo fallback (DECISIONS #36). Never "fake" outside local development.
       MarketData__Providers__0: "alpaca"
@@ -72,27 +74,23 @@ controllers:
             cpu: 5m
 
 route:
-  # The UI and REST API: private gateway (the chart default), same host as the MCP route.
+  # The UI and REST API: the UI hostname only, no /mcp and no /.well-known path. It uses the chart's default parentRefs
+  # (the existing "main" Gateway in envoy-gateway-system, as PitStop). Login plus roles protect it.
   web:
     hostnames:
       - swingtrade.{{ .Values.environment_hostname }}
-  # /mcp and /.well-known/oauth-protected-resource only, through the PUBLIC gateway (DECISIONS #68).
+  # /mcp and /.well-known/oauth-protected-resource only, on a DEDICATED hostname (DECISIONS #115) and the same "main"
+  # Gateway (chart default parentRefs). Needs its own DNS record and a TLS listener/certificate for this host.
   api-mcp:
     hostnames:
-      - swingtrade.{{ .Values.environment_hostname }}
-    parentRefs:
-      # TODO(owner): name and namespace of the internet-facing Gateway for this environment. Until replaced, this route
-      # matches no gateway and exposes nothing.
-      - name: TODO-owner-public-gateway
-        namespace: envoy-gateway-system
-        group: gateway.networking.k8s.io
-        kind: Gateway
+      - swingtrade-mcp.{{ .Values.environment_hostname }}
 
-# Optional source allowlist on the public MCP route (Anthropic's outbound range plus your own address for Claude Code).
-# TODO(owner): set enabled: true once the Envoy Gateway SecurityPolicy CRD is available and your own /32 is added.
+# Optional source allowlist on the MCP route, OFF until the Claude connector works (DECISIONS #119). Then set enabled: true
+# and add your own public address as a /32 beside Anthropic's range. Needs the Envoy Gateway SecurityPolicy CRD.
 mcpAllowlist:
   enabled: false
   cidrs:
     - 160.79.104.0/21
+    # - <your public address>/32
 
 env_name: {{ .Values.env_name }}
