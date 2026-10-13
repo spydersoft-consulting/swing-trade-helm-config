@@ -1,0 +1,3 @@
+environment_hostname: mattgerega.net
+env_name: test
+alloy_otlp_endpoint: "http://nonproduction-grafana-alloy.grafana.svc.cluster.local:4317"

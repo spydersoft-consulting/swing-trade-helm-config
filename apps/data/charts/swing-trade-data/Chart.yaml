@@ -1,0 +1,14 @@
+apiVersion: v2
+name: swing-trade-data
+description: "Swing Trade: Postgres plus Vault-backed app secrets for api and web (the app itself is published separately as the combined swing-trade OCI chart)"
+
+type: application
+
+version: 0.1.0
+
+appVersion: "0.0.0"
+
+dependencies:
+- name: common
+  version: 4.6.2
+  repository: https://bjw-s-labs.github.io/helm-charts

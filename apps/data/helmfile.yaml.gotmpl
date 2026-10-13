@@ -1,0 +1,13 @@
+releases:
+  # Postgres backing store plus the ExternalSecrets that create the app's secrets (api-secrets, web-secrets, postgres-secrets).
+  # The application itself is the separate swing-trade-app release (apps/swing-trade-app).
+  - name: swing-trade-data
+    chart: ./charts/{{`{{ .Release.Name }}`}}
+    namespace: swing-trade-{{`{{ .Environment.Name }}`}}
+    missingFileHandler: Warn
+    values:
+    - config/values.yaml.gotmpl
+    - config/{{`{{ .Environment.Name }}`}}.yaml
+
+apiVersions:
+- gateway.networking.k8s.io/v1/HTTPRoute

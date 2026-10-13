@@ -1,0 +1,43 @@
+apiVersion: external-secrets.io/v1
+kind: ExternalSecret
+metadata:
+  name: web-es
+spec:
+  refreshInterval: 1h0m0s
+  secretStoreRef:
+    name: vault-backend
+    kind: ClusterSecretStore
+  target:
+    name: web-secrets
+    template:
+      type: kubernetes.io/secret
+      engineVersion: v2
+      data:
+        OidcProxySettings__Oidc__Authority: {{ `"{{ .authority }}"` }}
+        OidcProxySettings__Oidc__ClientId: {{ `"{{ .client_id }}"` }}
+        OidcProxySettings__Oidc__ClientSecret: {{ `"{{ .client_secret }}"` }}
+        Redis__ConnectionString: {{ `"{{ .redis_host }}:6379,password={{ .redis_password }},abortConnect=false"` }}
+
+  data:
+  # The Duende client for the BFF (docs/IDENTITY_SETUP.md step 3). TODO(owner): create the client and store its id and secret here.
+  - secretKey: authority
+    remoteRef:
+      key: secrets-k8/swing-trade/{{ .Values.env_name }}/auth
+      property: authority
+  - secretKey: client_id
+    remoteRef:
+      key: secrets-k8/swing-trade/{{ .Values.env_name }}/auth
+      property: client_id
+  - secretKey: client_secret
+    remoteRef:
+      key: secrets-k8/swing-trade/{{ .Values.env_name }}/auth
+      property: client_secret
+  # The shared Redis instance (same Vault entries PitStop uses). TODO(owner): confirm swing-trade may use it, or point at a dedicated instance.
+  - secretKey: redis_host
+    remoteRef:
+      key: secrets-k8/redis/{{ .Values.redis.environment }}
+      property: host
+  - secretKey: redis_password
+    remoteRef:
+      key: secrets-k8/redis/{{ .Values.redis.environment }}
+      property: password

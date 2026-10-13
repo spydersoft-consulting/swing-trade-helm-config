@@ -1,0 +1,16 @@
+controllers:
+  postgres:
+    containers:
+      main:
+        resources:
+          requests:
+            cpu: 5m
+
+env_name: {{ .Values.env_name }}
+
+redis:
+  {{ if eq .Environment.Name "production" }}
+  environment: "production"
+  {{ else }}
+  environment: "nonproduction"
+  {{ end }}

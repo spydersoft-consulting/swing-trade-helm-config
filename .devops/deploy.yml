@@ -1,0 +1,99 @@
+# TODO(owner): the generated manifests are committed to apps/swing-trade in ops-nonprod-cluster (test) and ops-prod-cluster
+# (production). Create those directories / Argo CD applications once, and register this file as an Azure DevOps pipeline
+# (pipeline-deploy.yml is the entry point) before the first deploy. Nothing here has been run.
+parameters:
+  # Pool selection: set vmImage to run on a Microsoft-hosted agent (e.g.
+  # "ubuntu-latest"); leave it empty (the default) to use the self-hosted
+  # poolName pool instead. vmImage takes precedence when both are set.
+  - name: poolName
+    type: string
+    default: Default
+  - name: vmImage
+    type: string
+    default: ""
+
+stages:
+# Every build (beta or release) writes to environments/test/images.yaml --
+# see scripts/process-cicd.ps1. This determines whether the version just
+# written is an unlabeled release (X.Y.Z) or a beta prerelease
+# (X.Y.Z-beta.<n>), and exposes that as a stage output variable so the
+# stage/production stages below can be skipped entirely (not just paused
+# on an approval that would never come) for beta builds.
+- stage: detect_version
+  displayName: Detect Release vs Beta
+  jobs:
+    - job: detect
+      pool:
+        ${{ if ne(parameters.vmImage, '') }}:
+          vmImage: ${{ parameters.vmImage }}
+        ${{ else }}:
+          name: ${{ parameters.poolName }}
+      steps:
+        - checkout: self
+          clean: true
+        - script: |
+            if grep -qE "chart_version:\s*[0-9]+\.[0-9]+\.[0-9]+\s*$" environments/test/images.yaml; then
+              echo "##vso[task.setvariable variable=isRelease;isOutput=true]true"
+              echo "Release version detected in test -- stage/production will be offered once test deploys"
+            else
+              echo "##vso[task.setvariable variable=isRelease;isOutput=true]false"
+              echo "Beta/prerelease version in test -- stage/production will be skipped entirely"
+            fi
+          name: DetectVersion
+
+- template: stages/stages-generate-commit-manifests/v1.yml@templates
+  parameters:
+    environmentName: "test"
+    helmfileDirectory: ./
+    argoRepoName: ops_nonprod_cluster
+    argoBaseDir: apps/swing-trade
+    helmfileVersion: "1.1.5"
+    poolName: ${{ parameters.poolName }}
+    vmImage: ${{ parameters.vmImage }}
+    pregenerateSteps:
+      - task: Docker@2
+        displayName: Login to Container Registry (for swing-trade OCI chart pulls)
+        inputs:
+          command: login
+          containerRegistry: github-spydersoft-docker
+
+# Promotion goes straight from test to production, gated on the version in environments/test/images.yaml being an unlabeled
+# release (X.Y.Z), as in pitstop-helm-config.
+- template: stages/stages-generate-commit-manifests/v1.yml@templates
+  parameters:
+    environmentName: "production"
+    helmfileDirectory: ./
+    argoRepoName: ops_prod_cluster
+    argoBaseDir: apps/swing-trade
+    helmfileVersion: "1.1.5"
+    poolName: ${{ parameters.poolName }}
+    vmImage: ${{ parameters.vmImage }}
+    dependsOn:
+      - generate_commit_manifest_test
+      - detect_version
+    # dependencies (not stageDependencies -- that context is only valid
+    # inside a job's condition, not a stage's own condition) referencing
+    # detect_version's job/step output. Confirmed the wrong context name
+    # silently resolves to empty rather than erroring: a real release
+    # build (build 6146, chart_version 2.0.1) still got skipped here
+    # because eq(<empty>, 'true') is false, even though DetectVersion's own
+    # log correctly printed "Release version detected".
+    condition: and(succeeded(), eq(dependencies.detect_version.outputs['detect.DetectVersion.isRelease'], 'true'))
+    pregenerateSteps:
+      - task: Docker@2
+        displayName: Login to Container Registry (for swing-trade OCI chart pulls)
+        inputs:
+          command: login
+          containerRegistry: github-spydersoft-docker
+      - script: |
+          git config --global user.email "gerega@gmail.com"
+          git config --global user.name "CI/CD User"
+          cd $(Build.SourcesDirectory)
+          git checkout main
+          git pull --rebase
+
+          cp $(Build.SourcesDirectory)/environments/test/images.yaml $(Build.SourcesDirectory)/environments/production/images.yaml -f
+          git add --all
+          git commit -m "Promote Test To Production [skip ci]"
+          git push origin main
+        displayName: Copy Test Images to Production

@@ -1,0 +1,98 @@
+configMaps:
+  common:
+    enabled: true
+    data:
+      Telemetry__Trace__Otlp__Endpoint: "{{ .Values.alloy_otlp_endpoint }}"
+      Telemetry__Log__Otlp__Endpoint: "{{ .Values.alloy_otlp_endpoint }}"
+      Telemetry__Metrics__Otlp__Endpoint: "{{ .Values.alloy_otlp_endpoint }}"
+      # Exactly the issuer in the identity server's discovery document (no trailing slash).
+      Auth__Authority: "https://auth.{{ .Values.environment_hostname }}"
+  api:
+    enabled: true
+    data:
+      # The public MCP URL (DECISIONS #68, #75): absolute https, ends in /mcp, same host as the UI. Mcp__OwnerSubject is a
+      # secret (api-secrets), never committed. The API refuses to start without both.
+      Mcp__PublicUrl: "https://swingtrade.{{ .Values.environment_hostname }}/mcp"
+      Mcp__EnableAddNote: "false"
+      # Real providers in order: Alpaca primary, Tiingo fallback (DECISIONS #36). Never "fake" outside local development.
+      MarketData__Providers__0: "alpaca"
+      MarketData__Providers__1: "tiingo"
+      {{ if ne .Environment.Name "production" }}
+      Telemetry__ActivitySourceName: "SwingTrade.Api.{{ title .Values.env_name }}.Activity"
+      Telemetry__MeterName: "SwingTrade.Api.{{ title .Values.env_name }}.Meter"
+      Telemetry__ServiceName: "SwingTrade.Api.{{ title .Values.env_name }}"
+      {{ else }}
+      Telemetry__ActivitySourceName: "SwingTrade.Api.Activity"
+      Telemetry__MeterName: "SwingTrade.Api.Meter"
+      Telemetry__ServiceName: "SwingTrade.Api"
+      {{ end }}
+  web:
+    enabled: true
+    data:
+      {{ if ne .Environment.Name "production" }}
+      Telemetry__ActivitySourceName: "SwingTrade.Web.{{ title .Values.env_name }}.Activity"
+      Telemetry__MeterName: "SwingTrade.Web.{{ title .Values.env_name }}.Meter"
+      Telemetry__ServiceName: "SwingTrade.Web.{{ title .Values.env_name }}"
+      {{ else }}
+      Telemetry__ActivitySourceName: "SwingTrade.Web.Activity"
+      Telemetry__MeterName: "SwingTrade.Web.Meter"
+      Telemetry__ServiceName: "SwingTrade.Web"
+      {{ end }}
+
+controllers:
+  api:
+    containers:
+      main:
+        image:
+          tag: {{ .Values.imageTags.api }}
+        envFrom:
+          - secretRef:
+              name: api-secrets
+          - configMapRef:
+              identifier: common
+          - configMapRef:
+              identifier: api
+        resources:
+          requests:
+            cpu: 5m
+  web:
+    containers:
+      main:
+        image:
+          tag: {{ .Values.imageTags.web }}
+        envFrom:
+          - secretRef:
+              name: web-secrets
+          - configMapRef:
+              identifier: common
+          - configMapRef:
+              identifier: web
+        resources:
+          requests:
+            cpu: 5m
+
+route:
+  # The UI and REST API: private gateway (the chart default), same host as the MCP route.
+  web:
+    hostnames:
+      - swingtrade.{{ .Values.environment_hostname }}
+  # /mcp and /.well-known/oauth-protected-resource only, through the PUBLIC gateway (DECISIONS #68).
+  api-mcp:
+    hostnames:
+      - swingtrade.{{ .Values.environment_hostname }}
+    parentRefs:
+      # TODO(owner): name and namespace of the internet-facing Gateway for this environment. Until replaced, this route
+      # matches no gateway and exposes nothing.
+      - name: TODO-owner-public-gateway
+        namespace: envoy-gateway-system
+        group: gateway.networking.k8s.io
+        kind: Gateway
+
+# Optional source allowlist on the public MCP route (Anthropic's outbound range plus your own address for Claude Code).
+# TODO(owner): set enabled: true once the Envoy Gateway SecurityPolicy CRD is available and your own /32 is added.
+mcpAllowlist:
+  enabled: false
+  cidrs:
+    - 160.79.104.0/21
+
+env_name: {{ .Values.env_name }}
