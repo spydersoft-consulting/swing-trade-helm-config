@@ -15,10 +15,10 @@ configMaps:
       # secret (api-secrets), never committed. The API refuses to start without both.
       Mcp__PublicUrl: "https://swingtrade-mcp.{{ .Values.environment_hostname }}/mcp"
       Mcp__AllowedHosts__0: "swingtrade-mcp.{{ .Values.environment_hostname }}"
-      Mcp__EnableAddNote: {{ if ne .Environment.Name "production" }}"true"{{ else }}"false"{{ end }}
-      Mcp__EnableJournalWrites: {{ if ne .Environment.Name "production" }}"true"{{ else }}"false"{{ end }}
-      Mcp__EnableTradeLifecycle: {{ if ne .Environment.Name "production" }}"true"{{ else }}"false"{{ end }}
-      Mcp__EnableWatchlistManagement: {{ if ne .Environment.Name "production" }}"true"{{ else }}"false"{{ end }}
+      Mcp__EnableAddNote: "true"
+      Mcp__EnableJournalWrites: "true"
+      Mcp__EnableTradeLifecycle: "true"
+      Mcp__EnableWatchlistManagement: "true"
       # Real providers in order. Alpaca only for now (DECISIONS #36 keeps Tiingo as an optional fallback: see api-es.yaml for how to enable it). Never "fake" outside local development.
       MarketData__Providers__0: "alpaca"
       {{ if ne .Environment.Name "production" }}
