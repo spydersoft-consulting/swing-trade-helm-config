@@ -1,4 +1,4 @@
 imageTags:
-  api: 0.0.1-beta.34
-  chart_version: 0.0.1-beta.34
-  web: 0.0.1-beta.34
+  api: 1.0.0
+  chart_version: 1.0.0
+  web: 1.0.0
