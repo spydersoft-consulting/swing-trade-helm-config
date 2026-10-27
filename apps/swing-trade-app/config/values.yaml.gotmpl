@@ -5,6 +5,7 @@ configMaps:
       Telemetry__Trace__Otlp__Endpoint: "{{ .Values.alloy_otlp_endpoint }}"
       Telemetry__Log__Otlp__Endpoint: "{{ .Values.alloy_otlp_endpoint }}"
       Telemetry__Metrics__Otlp__Endpoint: "{{ .Values.alloy_otlp_endpoint }}"
+      Serilog__MinimumLevel__Default: "Warning"
       # Exactly the issuer in the identity server's discovery document (no trailing slash).
       Auth__Authority: "https://auth.{{ .Values.environment_hostname }}"
   api:
