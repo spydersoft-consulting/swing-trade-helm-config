@@ -26,6 +26,8 @@ configMaps:
       Telemetry__ActivitySourceName: "SwingTrade.Api.{{ title .Values.env_name }}.Activity"
       Telemetry__MeterName: "SwingTrade.Api.{{ title .Values.env_name }}.Meter"
       Telemetry__ServiceName: "SwingTrade.Api.{{ title .Values.env_name }}"
+      # get_holdings reads the owner's holdings; on outside production only.
+      Mcp__EnableHoldings: "true"
       {{ else }}
       Telemetry__ActivitySourceName: "SwingTrade.Api.Activity"
       Telemetry__MeterName: "SwingTrade.Api.Meter"
