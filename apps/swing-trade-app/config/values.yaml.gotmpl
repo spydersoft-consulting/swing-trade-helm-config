@@ -20,14 +20,14 @@ configMaps:
       Mcp__EnableJournalWrites: "true"
       Mcp__EnableTradeLifecycle: "true"
       Mcp__EnableWatchlistManagement: "true"
+      # get_holdings reads the owner's holdings.
+      Mcp__EnableHoldings: "true"
       # Real providers in order. Alpaca only for now (DECISIONS #36 keeps Tiingo as an optional fallback: see api-es.yaml for how to enable it). Never "fake" outside local development.
       MarketData__Providers__0: "alpaca"
       {{ if ne .Environment.Name "production" }}
       Telemetry__ActivitySourceName: "SwingTrade.Api.{{ title .Values.env_name }}.Activity"
       Telemetry__MeterName: "SwingTrade.Api.{{ title .Values.env_name }}.Meter"
       Telemetry__ServiceName: "SwingTrade.Api.{{ title .Values.env_name }}"
-      # get_holdings reads the owner's holdings; on outside production only.
-      Mcp__EnableHoldings: "true"
       {{ else }}
       Telemetry__ActivitySourceName: "SwingTrade.Api.Activity"
       Telemetry__MeterName: "SwingTrade.Api.Meter"
