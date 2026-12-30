@@ -89,6 +89,13 @@ route:
   api-mcp:
     hostnames:
       - swingtrade-mcp.{{ .Values.environment_hostname }}
+  {{ if eq .Environment.Name "production" }}
+  # GET /api/v1 only, for clients outside the cluster (the HomeLens plugin, which runs in another cluster).
+  api-rest:
+    enabled: true
+    hostnames:
+      - swingtrade-api.{{ .Values.environment_hostname }}
+  {{ end }}
 
 # Optional source allowlist on the MCP route, OFF until the Claude connector works (DECISIONS #119). Then set enabled: true
 # and add your own public address as a /32 beside Anthropic's range. Needs the Envoy Gateway SecurityPolicy CRD.
